@@ -88,8 +88,9 @@ module Types
     end
 
     def within(page: nil, per: nil)
-      ids = Content.where(entity_type: 'Collection', entity_id: object.id).pluck(:collection_id)
-      Collection.where(id: ids).page(page).per(per)
+      parent_ids = Content.where(entity: object).select(:collection_id)
+      scope = context[:collection] ? context[:collection].published_tree : current_user.collections
+      scope.where(id: parent_ids).page(page).per(per)
     end
   end
 end

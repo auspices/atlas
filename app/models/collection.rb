@@ -80,6 +80,22 @@ class Collection < ApplicationRecord
     key?
   end
 
+  # Reverse links from a shared collection must stay inside the shared graph.
+  def published_tree
+    Collection.where(<<~SQL.squish, id)
+      collections.id IN (
+        WITH RECURSIVE reachable(id) AS (
+          SELECT ?::bigint
+          UNION
+          SELECT contents.entity_id
+          FROM contents JOIN reachable ON contents.collection_id = reachable.id
+          WHERE contents.entity_type = 'Collection'
+        )
+        SELECT id FROM reachable
+      )
+    SQL
+  end
+
   def contains_collection?(target_collection_id)
     # Recursive CTE to find nested collections
     cte_query = <<-SQL.squish

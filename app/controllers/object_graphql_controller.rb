@@ -17,6 +17,6 @@ class ObjectGraphqlController < GraphqlController
   private
 
   def collection
-    @collection ||= Collection.find_by!(key: params[:key])
+    @collection ||= Collection.where.not(key: nil).find_by!(key: request.path_parameters.fetch(:key))
   end
 end
