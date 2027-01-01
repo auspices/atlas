@@ -8,6 +8,7 @@
   - **URL**: https://auspices-atlas-production.herokuapp.com/
 - **Host**: https://dashboard.heroku.com/apps/auspices-atlas-production
 - **Deploys**: Merged PRs to `auspices/atlas#master` are automatically deployed to production.
+- **Stack**: The target is Heroku-26. `app.json` sets the stack for new apps. For the existing app, select **Upgrade Stack** in [Settings](https://dashboard.heroku.com/apps/auspices-atlas-production/settings) before the next deploy. The upgrade takes effect when that build ships.
 
 ## Getting Started
 
