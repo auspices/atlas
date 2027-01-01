@@ -3,8 +3,6 @@
 require 'rails_helper'
 
 describe 'Register' do
-  mock_stripe
-
   let :mutation do
     <<-'GRAPHQL'
       mutation register(
@@ -37,26 +35,31 @@ describe 'Register' do
     execute mutation, variables: variables
   end
 
-  describe 'valid input' do
-    let :variables do
-      {
-        secret: 'secret',
-        username: 'test',
-        password: 'foobar',
-        passwordConfirmation: 'foobar',
-        email: 'test@example.com',
-      }
-    end
+  let :variables do
+    {
+      secret: 'secret',
+      username: 'test',
+      password: 'foobar',
+      passwordConfirmation: 'foobar',
+      email: 'test@example.com'
+    }
+  end
 
+  describe 'valid input' do
     it 'registers the user' do
       expect { response['data']['register'] }.to change { User.count }.by(1)
       user = User.last
       expect(user.username).to eq('test')
       expect(user.email).to eq('test@example.com')
+      expect(JsonWebToken.decode(response['data']['register']['jwt'])[:id]).to eq(user.id)
     end
   end
 
   describe 'invalid input' do
-    # TODO
+    it 'requires the registration secret' do
+      variables[:secret] = 'incorrect'
+      expect { response }.not_to change(User, :count)
+      expect(response.dig('errors', 0, 'extensions', 'code')).to eq('UNAUTHORIZED')
+    end
   end
 end

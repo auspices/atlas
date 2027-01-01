@@ -5,6 +5,25 @@ require 'rails_helper'
 RSpec.describe 'GraphQL API', type: :request do
   let(:user) { Fabricate(:user) }
 
+  it 'accepts a login token for me without a subscription' do
+    query = <<~GRAPHQL
+      mutation Login($username: String!, $password: String!) {
+        login(input: { username: $username, password: $password }) { jwt }
+      }
+    GRAPHQL
+    post '/graphql', params: { query:, variables: { username: user.username, password: 'secret' } }, as: :json
+    token = response.parsed_body.dig('data', 'login', 'jwt')
+    expect(token).to be_present
+
+    post '/graph', params: { query: '{ me { id } }' }, headers: { 'Authorization' => "Bearer #{token}" }, as: :json
+    expect(response.parsed_body.dig('data', 'me', 'id')).to eq(user.id)
+  end
+
+  it 'still requires authentication for me' do
+    post '/graphql', params: { query: '{ me { id } }' }, as: :json
+    expect(response.parsed_body.dig('errors', 0, 'extensions', 'code')).to eq('UNAUTHORIZED')
+  end
+
   it 'rejects malformed sharing keys even when unpublished collections exist' do
     Fabricate(:collection)
     post '/graph/invalid', params: { query: '{ object { id } }' }, as: :json

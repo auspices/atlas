@@ -20,7 +20,6 @@ gem 'puma'
 gem 'rack-cors'
 gem 'rails', '~> 7.1.3'
 gem 'sorcery'
-gem 'stripe'
 gem 'twilio-ruby'
 
 group :development, :test do
@@ -37,7 +36,6 @@ group :development, :test do
   gem 'rubocop-rails'
   gem 'rubocop-rspec'
   gem 'shoulda-matchers'
-  gem 'stripe-ruby-mock', '3.1.0.rc3'
   gem 'webmock'
 end
 
