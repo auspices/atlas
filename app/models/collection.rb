@@ -98,83 +98,26 @@ class Collection < ApplicationRecord
     SQL
   end
 
+  # Start at the target so a lookup only visits its parents, even in a wide tree.
+  # UNION visits each parent once and terminates on cycles.
   def contains_collection?(target_collection_id)
-    # Recursive CTE to find nested collections
-    cte_query = <<~SQL.squish
-      WITH RECURSIVE nested_collections(path) AS (
-        SELECT ARRAY[collection_id, entity_id]::bigint[]
-        FROM contents
-        WHERE collection_id = $1::bigint AND entity_type = 'Collection'
+    query = <<~SQL.squish
+      WITH RECURSIVE parents(id) AS (
+        SELECT collection_id FROM contents
+        WHERE entity_type = 'Collection' AND entity_id = $1
 
-        UNION ALL
+        UNION
 
-        SELECT (nc.path || c.entity_id)::bigint[]
-        FROM contents c
-        JOIN nested_collections nc ON c.collection_id = nc.path[array_upper(nc.path, 1)]
-        WHERE c.entity_type = 'Collection' AND NOT (c.entity_id = ANY(nc.path))
-      )
-
-      SELECT 1
-      FROM nested_collections
-      WHERE $2::bigint = ANY(path)
-      LIMIT 1;
-    SQL
-
-    # Execute the raw SQL query with explicit type casting
-    result = ActiveRecord::Base.connection.exec_query(
-      cte_query,
-      'contains_collection?',
-      [
-        ActiveRecord::Relation::QueryAttribute.new('id', id, ActiveRecord::Type::BigInteger.new),
-        ActiveRecord::Relation::QueryAttribute.new('target_id', target_collection_id, ActiveRecord::Type::BigInteger.new)
-      ]
-    )
-
-    # Check if there's any row in the result
-    result.any?
-  end
-
-  # TODO: Validate and further optimize
-  def contains_collection_optimized?(target_collection_id)
-    # Early return if checking against self
-    return false if id == target_collection_id
-
-    # Recursive CTE to find nested collections with depth limit
-    cte_query = <<-SQL
-      WITH RECURSIVE nested_collections AS (
-        -- Base case: direct children
-        SELECT entity_id::bigint, 1 as depth
-        FROM contents
-        WHERE collection_id = $1::bigint
-          AND entity_type = 'Collection'
-
-        UNION ALL
-
-        -- Recursive case: children of children
-        SELECT c.entity_id::bigint, nc.depth + 1
-        FROM contents c
-        INNER JOIN nested_collections nc ON c.collection_id = nc.entity_id
+        SELECT c.collection_id FROM contents c
+        JOIN parents ON c.entity_id = parents.id
         WHERE c.entity_type = 'Collection'
-          AND nc.depth < 100  -- Prevent infinite recursion
       )
-      SELECT EXISTS (
-        SELECT 1
-        FROM nested_collections
-        WHERE entity_id = $2::bigint
-      );
+      SELECT EXISTS (SELECT 1 FROM parents WHERE id = $2)
     SQL
 
-    # Execute the raw SQL query with explicit type casting
-    result = ActiveRecord::Base.connection.exec_query(
-      cte_query,
-      'contains_collection_optimized?',
-      [
-        ActiveRecord::Relation::QueryAttribute.new('id', id, ActiveRecord::Type::BigInteger.new),
-        ActiveRecord::Relation::QueryAttribute.new('target_id', target_collection_id, ActiveRecord::Type::BigInteger.new)
-      ]
-    )
-
-    result.first['exists']
+    self.class.with_connection do |connection|
+      connection.select_value(query, 'contains_collection?', [target_collection_id, id])
+    end
   end
 
   private

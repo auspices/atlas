@@ -58,15 +58,9 @@ class CollectionContainsBenchmark
     Benchmark.ips do |x|
       x.config(time: 5, warmup: 2)
 
-      x.report('original') do
+      x.report('contains_collection?') do
         collection.contains_collection?(target_id)
       end
-
-      x.report('optimized') do
-        collection.contains_collection_optimized?(target_id)
-      end
-
-      x.compare!
     end
   end
 

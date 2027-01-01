@@ -61,12 +61,8 @@ module Types
       object
     end
 
-    def contents(page: nil, per: nil, metadata: nil, sort_by: nil, entity_type: nil)
-      results = object.contents
-      results = results.unscope(:order).order(sort_by) if sort_by.present?
-      results = results.where('metadata @> ?', metadata.to_json) if metadata.present?
-      results = results.where(entity_type: entity_type.to_s) if entity_type.present?
-      results.page(page).per(per)
+    def contents(**options)
+      Loaders::CollectionContents.load(object.id, options, mutation_scope)
     end
 
     def content(id:)
@@ -78,13 +74,16 @@ module Types
     end
 
     def collection(id:)
-      object.collections.friendly.find(id)
-    rescue ActiveRecord::RecordNotFound
-      Collection.find(id).tap do |target_collection|
-        unless object.contains_collection?(target_collection.id)
-          return Errors::NotFoundError.new("#{id} not contained within this collection")
-        end
-      end
+      # The shared homepage can request the root itself by slug.
+      return object if object.slug == id
+
+      direct = object.collections.friendly.find(id, allow_nil: true)
+      return direct if direct
+
+      target = Collection.find(id)
+      return target if target == object || object.contains_collection?(target.id)
+
+      Errors::NotFoundError.new("#{id} not contained within this collection")
     end
 
     def within(page: nil, per: nil)
