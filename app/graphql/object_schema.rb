@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
 class ObjectSchema < GraphQL::Schema
-  use(GraphQL::Tracing::NewRelicTracing, set_transaction_name: true) if Rails.env.production?
+  trace_with(GraphQL::Tracing::NewRelicTrace, set_transaction_name: true) if Rails.env.production?
 
   query Types::ObjectQueryType
   use BatchLoader::GraphQL
 
   # Prevent overly complex queries
+  complexity_cost_calculation_mode :future
   max_complexity 300
   # Prevent deeply nested queries
   max_depth 15

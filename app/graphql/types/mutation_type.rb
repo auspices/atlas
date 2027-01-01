@@ -3,10 +3,7 @@
 module Types
   class MutationType < Types::BaseObject
     field :login, mutation: Mutations::Login
-    field :reactivate_product_subscription, mutation: Mutations::ReactivateProductSubscription
     field :register, mutation: Mutations::Register
-    field :subscribe_to_product, mutation: Mutations::SubscribeToProduct
-    field :unsubscribe_from_product, mutation: Mutations::UnsubscribeFromProduct
 
     field :create_collection, mutation: Mutations::CreateCollection
     field :delete_collection, mutation: Mutations::DeleteCollection

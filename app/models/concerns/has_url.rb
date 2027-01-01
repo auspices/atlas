@@ -10,11 +10,10 @@ module HasUrl
 
     private
 
-    # rubocop:disable Naming/PredicateName
+    # rubocop:disable-next Naming/PredicatePrefix
     def has_url(template:)
       @has_url_template = template
     end
-    # rubocop:enable Naming/PredicateName
   end
 
   def to_url(absolute: nil)

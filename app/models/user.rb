@@ -26,6 +26,7 @@ class User < ApplicationRecord
   include ActiveModel::Dirty
 
   extend FriendlyId
+
   friendly_id :username
 
   authenticates_with_sorcery!
@@ -44,44 +45,5 @@ class User < ApplicationRecord
 
   def to_s
     username
-  end
-
-  def create_customer!
-    return customer if customer?
-
-    Stripe::Customer.create(
-      email:,
-      metadata: { id: }
-    ).tap do |stripe_customer|
-      update!(customer_id: stripe_customer.id)
-    end
-  end
-
-  def customer
-    return nil unless customer?
-
-    @customer ||= Stripe::Customer.retrieve(customer_id)
-  end
-
-  def customer?
-    customer_id?
-  end
-
-  def subscribe_to!(key)
-    subscriptions << Product.find(key)
-    subscriptions.uniq!
-    save!
-  end
-
-  def subscribed_to?(*keys)
-    products = keys.map { |key| Product.find(key.to_sym) }
-    products.all? { |product| subscriptions.include?(product) }
-  rescue KeyError
-    false
-  end
-
-  def unsubscribe_from!(key)
-    product = Product.find(key)
-    subscriptions.reject { |subscribed_product| subscribed_product == product }
   end
 end

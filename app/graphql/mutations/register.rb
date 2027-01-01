@@ -22,8 +22,6 @@ module Mutations
           email:
         )
 
-        user.create_customer!
-
         token = JsonWebToken.encode(id: user.id, env: ENV.fetch('RAILS_ENV', nil))
 
         { jwt: token, user: }

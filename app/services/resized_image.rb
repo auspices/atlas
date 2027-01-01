@@ -9,7 +9,7 @@ class ResizedImage
   DEFAULT_QUALITY = 75
   DEFAULT_FIT = 'inside'
 
-  # rubocop:disable Metrics/AbcSize
+  # rubocop:disable-next Metrics/AbcSize
   def initialize(image, options = {})
     @image = image
     @fit = options[:fit] || DEFAULT_FIT
@@ -35,7 +35,6 @@ class ResizedImage
     @blur = options[:blur]
     @sharpen = options[:sharpen]
   end
-  # rubocop:enable Metrics/AbcSize
 
   def size(factor = 1)
     edits = {

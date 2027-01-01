@@ -1,15 +1,21 @@
 defaults: &defaults
   adapter: postgresql
   encoding: unicode
-  variables:
-    statement_timeout: 5000
+  max_connections: <%= ENV.fetch('RAILS_MAX_THREADS', 5) %>
 
 development:
   <<: *defaults
   database: db/atlas_development
   host: /tmp
+  variables:
+    statement_timeout: 5000
 
 test:
   <<: *defaults
   database: db/atlas_test
   host: /tmp
+  variables:
+    statement_timeout: 5000
+
+production:
+  <<: *defaults

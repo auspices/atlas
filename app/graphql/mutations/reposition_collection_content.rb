@@ -10,7 +10,7 @@ module Mutations
     field :content, Types::ContentType, null: false
 
     def resolve(content_id:, action:, insert_at: nil)
-      content = Content.find(content_id)
+      content = current_user.contents.find(content_id)
 
       args = [action, insert_at].compact
       content.send(*args)
