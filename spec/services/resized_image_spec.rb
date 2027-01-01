@@ -8,7 +8,7 @@ describe 'ResizedImage' do
 
   describe 'fit: inside' do
     it 'requires either the width or height' do
-      expect(-> { landscape.resized(fit: 'inside') }).to raise_error(ArgumentError)
+      expect { landscape.resized(fit: 'inside') }.to raise_error(ArgumentError)
       expect(landscape.resized(width: 250, fit: 'inside').width).to eq(250)
       expect(landscape.resized(width: 250, fit: 'inside').height).to eq(187)
       expect(landscape.resized(height: 250, fit: 'inside').width).to eq(333)
@@ -32,9 +32,9 @@ describe 'ResizedImage' do
 
   describe 'fit: cover' do
     it 'requires both the width and height' do
-      expect(-> { landscape.resized(fit: 'cover') }).to raise_error(ArgumentError)
-      expect(-> { landscape.resized(width: 250, fit: 'cover') }).to raise_error(ArgumentError)
-      expect(-> { landscape.resized(height: 250, fit: 'cover') }).to raise_error(ArgumentError)
+      expect { landscape.resized(fit: 'cover') }.to raise_error(ArgumentError)
+      expect { landscape.resized(width: 250, fit: 'cover') }.to raise_error(ArgumentError)
+      expect { landscape.resized(height: 250, fit: 'cover') }.to raise_error(ArgumentError)
     end
 
     it 'crops the dimensions' do

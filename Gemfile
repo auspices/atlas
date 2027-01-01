@@ -2,7 +2,7 @@
 
 source 'https://rubygems.org'
 
-ruby '3.4.1'
+ruby file: '.ruby-version'
 
 gem 'acts_as_list'
 gem 'addressable'
@@ -18,12 +18,12 @@ gem 'mime-types'
 gem 'pg'
 gem 'puma'
 gem 'rack-cors'
-gem 'rails', '~> 7.1.3'
+gem 'rails', '~> 8.1.4', '>= 8.1.4.1'
 gem 'sorcery'
 gem 'twilio-ruby'
 
 group :development, :test do
-  gem 'annotate'
+  gem 'annotaterb', require: false
   gem 'benchmark-ips'
   gem 'debug'
   gem 'fabrication'

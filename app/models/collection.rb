@@ -17,6 +17,7 @@
 
 class Collection < ApplicationRecord
   extend FriendlyId
+
   friendly_id :title, use: :scoped, scope: :user
 
   validates :title, presence: true
@@ -32,6 +33,7 @@ class Collection < ApplicationRecord
   has_many :texts, through: :contents, source: :entity, source_type: 'Text'
 
   include HasUrl
+
   has_url template: -> { { segments: ['xs', slug] } }
 
   VALID_SCHEMA_TYPES = %w[string number boolean].freeze
@@ -98,24 +100,24 @@ class Collection < ApplicationRecord
 
   def contains_collection?(target_collection_id)
     # Recursive CTE to find nested collections
-    cte_query = <<-SQL.squish
-    WITH RECURSIVE nested_collections(path) AS (
-      SELECT ARRAY[collection_id, entity_id]::bigint[]
-      FROM contents
-      WHERE collection_id = $1::bigint AND entity_type = 'Collection'
+    cte_query = <<~SQL.squish
+      WITH RECURSIVE nested_collections(path) AS (
+        SELECT ARRAY[collection_id, entity_id]::bigint[]
+        FROM contents
+        WHERE collection_id = $1::bigint AND entity_type = 'Collection'
 
-      UNION ALL
+        UNION ALL
 
-      SELECT (nc.path || c.entity_id)::bigint[]
-      FROM contents c
-      JOIN nested_collections nc ON c.collection_id = nc.path[array_upper(nc.path, 1)]
-      WHERE c.entity_type = 'Collection' AND NOT (c.entity_id = ANY(nc.path))
-    )
+        SELECT (nc.path || c.entity_id)::bigint[]
+        FROM contents c
+        JOIN nested_collections nc ON c.collection_id = nc.path[array_upper(nc.path, 1)]
+        WHERE c.entity_type = 'Collection' AND NOT (c.entity_id = ANY(nc.path))
+      )
 
-    SELECT 1
-    FROM nested_collections
-    WHERE $2::bigint = ANY(path)
-    LIMIT 1;
+      SELECT 1
+      FROM nested_collections
+      WHERE $2::bigint = ANY(path)
+      LIMIT 1;
     SQL
 
     # Execute the raw SQL query with explicit type casting

@@ -24,7 +24,7 @@ module Types
     field :url, String, null: false, method: :static
     field :width, Int, null: false
 
-    # rubocop:disable Metrics/ParameterLists
+    # rubocop:disable-next Metrics/ParameterLists
     def resized(width: nil, height: nil, scale: nil, quality: 75, blur: nil, sharpen: nil, fit: 'inside')
       object.resized(
         width:,
@@ -36,6 +36,5 @@ module Types
         fit:
       )
     end
-    # rubocop:enable Metrics/ParameterLists
   end
 end

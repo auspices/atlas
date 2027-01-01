@@ -11,12 +11,17 @@
 
 ## Getting Started
 
+Install the Ruby version in `.ruby-version` and start PostgreSQL.
+
 ```sh
+bundle install
 cp .env.sample .env
 # Fill out .env
-rails db:setup
-forego start -f Procfile.dev
+bin/rails db:prepare
+bundle exec foreman start -f Procfile.dev
 ```
+
+Run tests with `bundle exec rspec` and lint with `bundle exec rubocop`.
 
 ## API
 

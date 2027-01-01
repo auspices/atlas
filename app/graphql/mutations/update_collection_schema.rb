@@ -15,11 +15,8 @@ module Mutations
       collection = current_user.collections.friendly.find(id)
 
       schema = {
-        'fields' => schema_fields.each_with_object({}) do |field, acc|
-          acc[field.name] = {
-            'type' => field.type,
-            'required' => field.required
-          }
+        'fields' => schema_fields.to_h do |field|
+          [field.name, { 'type' => field.type, 'required' => field.required }]
         end
       }
 

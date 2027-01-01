@@ -15,7 +15,7 @@ environment ENV.fetch('RAILS_ENV', 'development')
 # Set up the directory for the application
 directory ENV.fetch('RAILS_ROOT', Dir.pwd)
 
-on_worker_boot do
+before_worker_boot do
   # Worker specific setup for Rails
   ActiveRecord::Base.establish_connection
 end
