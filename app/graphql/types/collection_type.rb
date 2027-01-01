@@ -61,12 +61,8 @@ module Types
       object
     end
 
-    def contents(page: nil, per: nil, metadata: nil, sort_by: nil, entity_type: nil)
-      results = object.contents
-      results = results.unscope(:order).order(sort_by) if sort_by.present?
-      results = results.where('metadata @> ?', metadata.to_json) if metadata.present?
-      results = results.where(entity_type: entity_type.to_s) if entity_type.present?
-      results.page(page).per(per)
+    def contents(**options)
+      Loaders::CollectionContents.load(object.id, options, mutation_scope)
     end
 
     def content(id:)

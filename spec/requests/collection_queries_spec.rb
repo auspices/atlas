@@ -48,4 +48,45 @@ RSpec.describe 'Published collection queries', type: :request do
     rejected = query(%(collection(id: "#{outside.id}") { id }))
     expect(rejected.dig('errors', 0, 'extensions', 'code')).to eq('NOT_FOUND')
   end
+
+  it 'fetches a page of previews in a fixed number of SQL queries' do
+    text = Fabricate(:text, user:)
+    8.times do
+      child = Fabricate(:collection, user:)
+      add(root, child)
+      5.times { add(child, text) }
+    end
+    result = query('contents { entity { ... on Collection { contents(per: 4) { entity { ... on Text { body } } } } } }')
+    previews = result.dig('data', 'object', 'contents').map { |row| row.dig('entity', 'contents') }
+    expect(previews.map(&:size)).to eq([4] * 8)
+    expect(@queries.size).to be <= 5
+  end
+
+  it 'keeps pagination, filters, order and empty results separate per collection and alias' do
+    empty, first, second = Fabricate.times(3, :collection, user:)
+    [empty, first, second].each { |child| add(root, child) }
+    text = Fabricate(:text, user:)
+    rows = [first, second].map do |parent|
+      [add(parent, text, { 'x' => 1 }), add(parent, text), add(parent, text, { 'x' => 1 })]
+    end
+    result = query(<<~GRAPHQL)
+      contents { entity { ... on Collection {
+        id
+        front: contents(per: 1) { id }
+        middle: contents(page: 2, per: 1) { id }
+        filtered: contents(metadata: { x: 1 }, entityType: TEXT, sortBy: POSITION_DESC) { id }
+        links: contents(entityType: LINK) { id }
+      } } }
+    GRAPHQL
+    entities = result.dig('data', 'object', 'contents').map { |row| row['entity'] }.index_by { |row| row['id'] }
+    expect(entities.fetch(empty.id).except('id').values).to all(eq([]))
+    [first, second].zip(rows).each do |child, (back, middle, front)|
+      expect(entities.fetch(child.id)).to include(
+        'front' => [{ 'id' => front.id }],
+        'middle' => [{ 'id' => middle.id }],
+        'filtered' => [{ 'id' => back.id }, { 'id' => front.id }],
+        'links' => []
+      )
+    end
+  end
 end
