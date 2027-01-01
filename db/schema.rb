@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2025_02_09_173724) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_223100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "uuid-ossp"
@@ -52,6 +52,7 @@ ActiveRecord::Schema[8.1].define(version: 2025_02_09_173724) do
     t.bigint "entity_id"
     t.jsonb "metadata", default: {}, null: false
     t.index ["collection_id", "entity_id", "entity_type"], name: "index_contents_on_collection_id_and_entity_id_and_entity_type"
+    t.index ["collection_id", "position"], name: "index_contents_on_collection_id_and_position"
     t.index ["collection_id"], name: "index_contents_on_collection_id"
     t.index ["entity_type", "entity_id"], name: "index_contents_on_entity_type_and_entity_id"
     t.index ["user_id"], name: "index_contents_on_user_id"
