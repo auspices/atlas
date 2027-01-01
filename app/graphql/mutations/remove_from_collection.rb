@@ -8,8 +8,8 @@ module Mutations
     field :content, Types::ContentType, null: false
 
     def resolve(content_id:)
-      content = Content.find(content_id)
-      content.destroy
+      content = current_user.contents.find(content_id)
+      content.destroy!
 
       { content:, collection: content.collection }
     end
