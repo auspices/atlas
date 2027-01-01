@@ -10,7 +10,7 @@ module Types
 
     field :collection, Types::CollectionType, null: false
 
-    field :next, Types::ContentType, null: true
+    field :next, Types::ContentType, null: true, resolver_method: :next_content
 
     field :previous, Types::ContentType, null: true
 
@@ -30,7 +30,7 @@ module Types
       end
     end
 
-    def next
+    def next_content
       Content.where(collection_id: object.collection_id).where('position > ?', object.position).order(position: :asc).first
     end
 
