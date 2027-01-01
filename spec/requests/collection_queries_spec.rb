@@ -89,4 +89,41 @@ RSpec.describe 'Published collection queries', type: :request do
       )
     end
   end
+
+  it 'batches adjacent items, skips gaps and stops at the collection boundaries' do
+    text = Fabricate(:text, user:)
+    4.times { add(root, text) }
+    add(Fabricate(:collection, user:), text)
+    rows = root.contents.reload.to_a
+    rows.last.update_column(:position, 10)
+
+    result = query('contents { id next { id } previous { id } }')
+    expect(result.dig('data', 'object', 'contents')).to eq(rows.each_with_index.map do |row, index|
+      { 'id' => row.id, 'next' => (index < 3 ? { 'id' => rows[index + 1].id } : nil),
+        'previous' => (index.positive? ? { 'id' => rows[index - 1].id } : nil) }
+    end)
+    expect(@queries.size).to be <= 4
+  end
+
+  it 'returns fresh contents and neighbors after each edit in a single request' do
+    mutation = <<~GRAPHQL
+      mutation {
+        first: addToCollection(input: { id: "#{root.id}", value: "one" }) {
+          collection { contents { id previous { id } } }
+        }
+        second: addToCollection(input: { id: "#{root.id}", value: "two" }) {
+          collection { contents { id previous { id } } }
+        }
+      }
+    GRAPHQL
+    token = JsonWebToken.encode(id: user.id)
+    post '/graphql', params: { query: mutation }, headers: { 'Authorization' => "Bearer #{token}" }, as: :json
+    result = response.parsed_body.fetch('data')
+    first = result.dig('first', 'collection', 'contents')
+    second = result.dig('second', 'collection', 'contents')
+    expect(first.size).to eq(1)
+    expect(first.first['previous']).to be_nil
+    expect(second.size).to eq(2)
+    expect(second.last).to eq('id' => first.first['id'], 'previous' => { 'id' => second.first['id'] })
+  end
 end

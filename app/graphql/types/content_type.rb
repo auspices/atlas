@@ -31,11 +31,11 @@ module Types
     end
 
     def next_content
-      Content.where(collection_id: object.collection_id).where('position > ?', object.position).order(position: :asc).first
+      Loaders::ContentNeighbor.load(object.id, :next, mutation_scope)
     end
 
     def previous
-      Content.where(collection_id: object.collection_id).where(position: ...object.position).order(position: :desc).first
+      Loaders::ContentNeighbor.load(object.id, :previous, mutation_scope)
     end
   end
 end
