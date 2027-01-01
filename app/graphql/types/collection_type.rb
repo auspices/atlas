@@ -78,13 +78,16 @@ module Types
     end
 
     def collection(id:)
-      object.collections.friendly.find(id)
-    rescue ActiveRecord::RecordNotFound
-      Collection.find(id).tap do |target_collection|
-        unless object.contains_collection?(target_collection.id)
-          return Errors::NotFoundError.new("#{id} not contained within this collection")
-        end
-      end
+      # The shared homepage can request the root itself by slug.
+      return object if object.slug == id
+
+      direct = object.collections.friendly.find(id, allow_nil: true)
+      return direct if direct
+
+      target = Collection.find(id)
+      return target if target == object || object.contains_collection?(target.id)
+
+      Errors::NotFoundError.new("#{id} not contained within this collection")
     end
 
     def within(page: nil, per: nil)
